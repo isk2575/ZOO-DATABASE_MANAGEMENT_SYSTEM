@@ -1,0 +1,222 @@
+.app-shell {
+  min-height: 100vh;
+  background: #ffffff;
+  color: #222222;
+}
+
+.app-content {
+  padding: 0;
+}
+
+.zoo-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 28px 24px 40px;
+}
+
+.zoo-page-title {
+  font-size: 3rem;
+  margin: 0 0 8px;
+  color: #222222;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.zoo-page-subtitle {
+  color: #666666;
+  margin-bottom: 24px;
+  font-size: 1.2rem;
+}
+
+.zoo-grid {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+
+.zoo-card {
+  background: #ffffff;
+  border: 1px solid #ebebeb;
+  border-radius: 8px;
+  padding: 18px;
+  box-shadow: 0 2px 16px rgba(0, 0, 0, 0.07);
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.zoo-card:hover {
+  box-shadow: 0 6px 28px rgba(232, 97, 26, 0.14);
+  transform: translateY(-2px);
+}
+
+.zoo-card h3 {
+  margin: 0 0 8px;
+  color: #222222;
+  text-transform: uppercase;
+  letter-spacing: 0.9px;
+}
+
+.zoo-card p {
+  margin: 0;
+  color: #555555;
+}
+
+.zoo-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+
+.zoo-btn {
+  border: 2px solid #e8611a;
+  background: #e8611a;
+  color: #ffffff;
+  padding: 10px 20px;
+  border-radius: 4px;
+  font-weight: 700;
+  font-size: 0.92rem;
+  cursor: pointer;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.zoo-btn:hover {
+  background: #cf5316;
+  border-color: #cf5316;
+}
+
+.zoo-btn.secondary {
+  background: transparent;
+  color: #e8611a;
+  border-color: #e8611a;
+}
+
+.zoo-btn.secondary:hover {
+  background: #e8611a;
+  color: #ffffff;
+}
+
+.zoo-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border: 1px solid #2cb5a0;
+  background: #e6f9f6;
+  color: #1f8a78;
+  text-transform: uppercase;
+}
+
+.zoo-badge.closed {
+  border-color: #e8611a;
+  background: #fdf0ea;
+  color: #c04d0f;
+}
+
+.zoo-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #ffffff;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #ebebeb;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+}
+
+.zoo-table th,
+.zoo-table td {
+  text-align: left;
+  padding: 13px 14px;
+  border-bottom: 1px solid #f0f0f0;
+  color: #333333;
+}
+
+.zoo-table th {
+  background: #e8611a;
+  color: #ffffff;
+  font-size: 0.84rem;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.zoo-table tr:hover td {
+  background: #fff8f5;
+}
+
+.zoo-table tr:last-child td {
+  border-bottom: none;
+}
+
+.zoo-highlight {
+  border-radius: 8px;
+  padding: 18px;
+  color: #ffffff;
+  background: linear-gradient(135deg, #e8611a 0%, #cf5316 45%, #2cb5a0 100%);
+  box-shadow: 0 4px 20px rgba(232, 97, 26, 0.3);
+}
+
+.zoo-highlight h2 {
+  margin: 0 0 8px;
+  font-size: 4.2rem;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.zoo-highlight p {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 1.2rem;
+}
+
+.zoo-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.zoo-link:hover {
+  text-decoration: none;
+}
+
+@media (max-width: 700px) {
+  .zoo-page {
+    padding: 18px 14px 28px;
+  }
+
+  .zoo-highlight h2 {
+    font-size: 2.3rem;
+  }
+
+  .zoo-page-title {
+    font-size: 2rem;
+  }
+}
+
+/* User Pages Dropdown Styling */
+.zoo-select {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  height: 2.75rem;
+  padding: 0 2.5rem 0 0.875rem;
+  border-radius: 0.5rem;
+  border: 1px solid #ebebeb;
+  background-color: #ffffff;
+  color: #222222;
+  font-size: 0.9375rem;
+  cursor: pointer;
+  background-image: url('data:image/svg+xml;charset=US-ASCII,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="%23555555" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>');
+  background-repeat: no-repeat;
+  background-position: right 0.875rem center;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.04);
+}
+
+.zoo-select:focus {
+  outline: none;
+  border-color: #e8611a;
+  box-shadow: 0 0 0 2px rgba(232, 97, 26, 0.15);
+}

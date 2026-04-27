@@ -1,0 +1,358 @@
+import { useState, useEffect } from 'react';
+import animalService from '../../../services/animalService';
+import './AnimalPage.css';
+import { API_BASE_URL } from '../../../services/apiClient';
+import { Info, MapPin, Search, Grid3X3, List, ChevronDown, SlidersHorizontal } from 'lucide-react';
+import placeholderImg from '../../../assets/images/Exhibits_Images/ExhibitsComingSoon.png';
+import CustomDropdown from '../CustomDropdown';
+import tigerHeroImg from '../../../assets/images/tiger1.jpg';
+
+// Custom cn utility for Tailwind
+const cn = (...classes) => classes.filter(Boolean).join(' ');
+
+// status utility from reference
+const statusColors = {
+  "Critically Endangered": "bg-red-500/10 text-red-600 border-red-200",
+  "Endangered": "bg-orange-500/10 text-orange-600 border-orange-200",
+  "Vulnerable": "bg-amber-500/10 text-amber-600 border-amber-200",
+  "Near Threatened": "bg-yellow-500/10 text-yellow-600 border-yellow-200",
+  "Least Concern": "bg-green-500/10 text-green-600 border-green-200",
+  "Default": "bg-gray-500/10 text-gray-600 border-gray-200",
+}
+
+function getStatusBadge(health) {
+  const h = (health || '').toLowerCase();
+  if (h.includes('critical') || h.includes('endangered'))
+    return { label: 'Endangered',       cls: statusColors['Endangered'] };
+  if (h.includes('fair') || h.includes('vulnerable') || h.includes('checkup'))
+    return { label: 'Vulnerable',       cls: statusColors['Vulnerable'] };
+  if (h.includes('near'))
+    return { label: 'Near Threatened',  cls: statusColors['Near Threatened'] };
+  if (h.includes('good') || h.includes('excellent'))
+    return { label: 'Least Concern',    cls: statusColors['Least Concern'] };
+  return { label: health || 'Unknown',  cls: statusColors['Default'] };
+}
+
+
+const AnimalPage = () => {
+  const [animals, setAnimals] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [selectedCategory, setSelectedCategory] = useState("All Exhibits");
+  const [selectedSpecies, setSelectedSpecies] = useState("All Species");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [viewMode, setViewMode] = useState("grid");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [sortBy, setSortBy] = useState('name-az');
+
+  const handleViewToggle = () => {
+    setViewMode(v => v === 'grid' ? 'list' : 'grid');
+  };
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const data = await animalService.getDisplayAnimals();
+        setAnimals(data);
+      } catch (err) {
+        console.error('Error fetching animals:', err);
+        setError('Failed to load animals.');
+      } finally {
+        setLoading(false);
+      }
+    })();
+  }, []);
+
+  if (loading) return <div className="flex h-screen items-center justify-center text-lg text-muted-foreground">Loading animals...</div>;
+  if (error) return <div className="flex h-screen items-center justify-center text-red-500">{error}</div>;
+
+  const dynamicCategories = ["All Exhibits", ...Array.from(new Set(animals.map(a => a.exhibit).filter(Boolean)))];
+  const dynamicSpecies = ["All Species", ...Array.from(new Set(animals.map(a => a.species).filter(Boolean))).sort()];
+
+  const activeFilterCount = [selectedCategory !== 'All Exhibits', selectedSpecies !== 'All Species', sortBy !== 'name-az'].filter(Boolean).length;
+
+  const filteredAnimals = (() => {
+    const filtered = animals.filter(animal => {
+      const matchesCategory = selectedCategory === "All Exhibits" || animal.exhibit === selectedCategory;
+      const matchesSpecies = selectedSpecies === "All Species" || animal.species === selectedSpecies;
+      const searchPart = searchQuery.toLowerCase();
+      const matchesSearch =
+        (animal.name || "").toLowerCase().includes(searchPart) ||
+        (animal.species || "").toLowerCase().includes(searchPart) ||
+        (animal.exhibit || "").toLowerCase().includes(searchPart);
+      return matchesCategory && matchesSpecies && matchesSearch;
+    });
+    return [...filtered].sort((a, b) => {
+      switch (sortBy) {
+        case 'name-az':  return (a.name || '').localeCompare(b.name || '');
+        case 'name-za':  return (b.name || '').localeCompare(a.name || '');
+        case 'exhibit':  return (a.exhibit || '').localeCompare(b.exhibit || '');
+        case 'endangered': return (b.isEndangered ? 1 : 0) - (a.isEndangered ? 1 : 0);
+        default: return 0;
+      }
+    });
+  })();
+
+  return (
+    <div className="min-h-screen bg-background pb-12">
+      <section className="relative">
+        <div className="relative animal-hero-frame overflow-hidden">
+
+          <img
+            src={tigerHeroImg}
+            alt="Zoo animals"
+            className="absolute inset-0 w-full h-full object-cover"
+            style={{ objectPosition: 'center 40%'}}
+          />
+          <div className="absolute inset-0" style={{ background: 'linear-gradient(to bottom, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.4) 50%, rgb(6, 6, 6) 100%)' }} />
+          <div className="absolute inset-0 flex items-center justify-center">
+            <div className="text-center px-4 mt-8">
+              <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-white tracking-tight text-balance m-0">
+                Meet Our Animals
+              </h1>
+              <p className="mt-4 text-lg md:text-xl text-white/80 max-w-2xl mx-auto text-balance">
+                Discover incredible species entrusted to our care from every corner of the globe
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="sticky top-[4rem] z-40 bg-card border-b border-border" style={{ boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.07), 0 2px 4px -2px rgb(0 0 0 / 0.07)' }}>
+        <div className="mx-auto max-w-7xl px-4 py-4 lg:px-8">
+          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            {/* LEFT: Search + View Toggle */}
+            <div className="flex items-center gap-3 shrink-0">
+              <div className="relative w-full min-w-0 md:min-w-[336px] md:max-w-[480px]">
+                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" style={{ width: '1.125rem', height: '1.125rem' }} />
+                <input
+                  type="text"
+                  placeholder="Search animals by name or exhibit..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
+                  style={{
+                    height: '2.75rem',
+                    paddingLeft: '2.75rem',
+                    paddingRight: '1rem',
+                    fontSize: '0.9375rem',
+                    boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.06), 0 1px 2px -1px rgb(0 0 0 / 0.06)',
+                    transition: 'border-color 0.2s, box-shadow 0.2s',
+                    boxSizing: 'border-box',
+                  }}
+                />
+              </div>
+              <button
+                className="inline-flex items-center justify-center shrink-0 rounded-xl border border-border bg-background text-foreground cursor-pointer hover:bg-secondary transition-colors"
+                style={{
+                  height: '2.75rem',
+                  width: '2.75rem',
+                  boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.06), 0 1px 2px -1px rgb(0 0 0 / 0.06)',
+                }}
+                onClick={handleViewToggle}
+                title={viewMode === 'grid' ? 'Switch to list view' : 'Switch to grid view'}
+              >
+                {viewMode === 'grid'
+                  ? <List style={{ width: '1rem', height: '1rem' }} />
+                  : <Grid3X3 style={{ width: '1rem', height: '1rem' }} />}
+              </button>
+            </div>
+
+            {/* RIGHT: Filter Button */}
+            <button
+              className={`ww-filter-toggle-btn${filtersOpen ? ' open' : ''}`}
+              onClick={() => setFiltersOpen(f => !f)}
+            >
+              <SlidersHorizontal size={16} />
+              Filters
+              {activeFilterCount > 0 && <span className="ww-filter-badge">{activeFilterCount}</span>}
+              <ChevronDown size={14} className={`ww-filter-chevron${filtersOpen ? ' rotated' : ''}`} />
+            </button>
+          </div>
+
+          {/* Expandable Filter Panel */}
+          {filtersOpen && (
+            <div className="ww-filter-panel" style={{ paddingTop: '1rem', borderTop: '1px solid var(--border)', marginTop: '1rem', display: 'flex', flexWrap: 'wrap', gap: '1rem' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', minWidth: 180 }}>
+                <label style={{ fontSize: '0.75rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--muted-foreground)' }}>Exhibit</label>
+                <CustomDropdown
+                  value={selectedCategory}
+                  onChange={setSelectedCategory}
+                  options={dynamicCategories.map(cat => ({ value: cat, label: cat }))}
+                />
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', minWidth: 180 }}>
+                <label style={{ fontSize: '0.75rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--muted-foreground)' }}>Species</label>
+                <CustomDropdown
+                  value={selectedSpecies}
+                  onChange={setSelectedSpecies}
+                  options={dynamicSpecies.map(sp => ({ value: sp, label: sp }))}
+                />
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', minWidth: 180 }}>
+                <label style={{ fontSize: '0.75rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--muted-foreground)' }}>Sort By</label>
+                <CustomDropdown
+                  value={sortBy}
+                  onChange={setSortBy}
+                  options={[
+                    { value: 'name-az',    label: 'Name A–Z' },
+                    { value: 'name-za',    label: 'Name Z–A' },
+                    { value: 'exhibit',    label: 'Exhibit A–Z' },
+                    { value: 'endangered', label: 'Endangered First' },
+                  ]}
+                />
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-7xl px-4 pt-8 lg:px-8">
+        <p className="text-sm text-muted-foreground m-0">
+          Showing <span className="font-medium text-foreground">{filteredAnimals.length}</span> animals
+        </p>
+      </section>
+
+      <section className="mx-auto max-w-7xl px-4 py-8 lg:px-8">
+        {viewMode === "grid" ? (
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {filteredAnimals.map((animal, idx) => {
+              return (
+                <article
+                  key={`${animal.id}-${viewMode}`}
+                  className="animal-card-enter group relative overflow-hidden rounded-2xl bg-card border border-border transition-all duration-300 hover:shadow-xl hover:border-primary/20 flex flex-col"
+                  style={{ animationDelay: `${idx * 40}ms` }}
+                >
+                  <div className="relative aspect-square overflow-hidden bg-muted">
+                    <img
+                      src={animal.imageUrl ? (animal.imageUrl?.startsWith('http') ? animal.imageUrl : `${API_BASE_URL}${animal.imageUrl}`) : placeholderImg}
+                      alt={animal.name}
+                      className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black via-[rgba(0,0,0,0.5)] to-[rgba(0,0,0,0.05)]" />
+
+                    {(animal.isEndangered === true || animal.isEndangered === 1) && (
+                      <div className="absolute top-3 left-3 z-10">
+                        <span className="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold tracking-wide" style={{ background: 'rgba(234,88,12,0.18)', color: '#ea580c', border: '1.5px solid #ea580c', backdropFilter: 'blur(6px)' }}>
+                          Endangered
+                        </span>
+                      </div>
+                    )}
+
+                    <div className="absolute bottom-0 left-0 right-0 p-4 z-10 w-full box-border">
+                      <p className="text-xs text-white/70 italic m-0" style={{ textShadow: '0 1px 3px rgba(0,0,0,0.9)' }}>{animal.species}</p>
+                      <h2 className="text-xl font-bold text-white tracking-tight m-0" style={{ textShadow: '0 1px 4px rgba(0,0,0,0.9)' }}>{animal.name}</h2>
+                      <div className="flex items-center gap-1 mt-2 text-xs text-white/80" style={{ textShadow: '0 1px 3px rgba(0,0,0,0.9)' }}>
+                        <MapPin className="h-3 w-3 shrink-0" />
+                        {animal.exhibit || "Zoo-wide"}
+                      </div>
+                    </div>
+
+                    <div className="absolute inset-0 bg-[#1e140d]/90 p-4 flex flex-col justify-center transition-opacity duration-300 opacity-0 group-hover:opacity-100 z-20">
+                      <div className="text-white">
+                        <h3 className="font-semibold text-lg mb-3 mt-0 tracking-tight">Quick Facts</h3>
+                        <div className="space-y-2 text-sm text-white/90">
+                          <p className="m-0"><span className="text-white/70">Diet:</span> {animal.diet || 'Unknown'}</p>
+                          <p className="m-0"><span className="text-white/70">Lifespan:</span> {animal.lifespan || 'Unknown'}</p>
+                          <p className="m-0"><span className="text-white/70">Weight:</span> {animal.weight || 'Unknown'}</p>
+                          <p className="m-0"><span className="text-white/70">Region:</span> {animal.region || 'Unknown'}</p>
+                        </div>
+                        {animal.funFact && (
+                          <div className="mt-4 p-3 bg-white/10 rounded-xl border border-white/5">
+                            <p className="text-xs text-white/90 flex items-start gap-2 m-0 leading-relaxed tracking-wide">
+                              <Info className="h-4 w-4 shrink-0 mt-[2px]" />
+                              {animal.funFact}
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="flex flex-col gap-4">
+            {filteredAnimals.map((animal, idx) => {
+              return (
+                <article key={`${animal.id}-${viewMode}`} className="animal-card-enter group flex flex-col md:flex-row overflow-hidden rounded-2xl bg-card border border-border transition-all duration-300 hover:shadow-xl hover:border-primary/20" style={{ animationDelay: `${idx * 40}ms` }}>
+                  <div className="relative w-full md:w-64 shrink-0 aspect-video md:aspect-square overflow-hidden bg-muted">
+                    <img
+                      src={animal.imageUrl ? (animal.imageUrl?.startsWith('http') ? animal.imageUrl : `${API_BASE_URL}${animal.imageUrl}`) : placeholderImg}
+                      alt={animal.name}
+                      className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                    {animal.isEndangered && (
+                      <div className="absolute top-3 left-3">
+                        <span className="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold tracking-wide" style={{ background: 'rgba(234,88,12,0.18)', color: '#ea580c', border: '1.5px solid #ea580c', backdropFilter: 'blur(6px)' }}>
+                          Endangered
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex flex-1 flex-col p-6">
+                    <div className="flex items-start gap-4">
+                      <div>
+                        <p className="text-sm text-muted-foreground italic m-0">{animal.species}</p>
+                        <h2 className="text-2xl font-bold tracking-tight text-foreground m-0">{animal.name}</h2>
+                        <div className="flex items-center gap-4 mt-2 text-sm text-muted-foreground">
+                          <span className="flex items-center gap-1.5">
+                            <MapPin className="h-4 w-4" />
+                            {animal.exhibit || "Zoo-wide"}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="mt-4 flex flex-wrap gap-6 text-sm">
+                      <div className="flex flex-col">
+                        <span className="text-xs text-muted-foreground">Diet</span>
+                        <span className="font-medium">{animal.diet || 'Unknown'}</span>
+                      </div>
+                      <div className="flex flex-col">
+                        <span className="text-xs text-muted-foreground">Lifespan</span>
+                        <span className="font-medium">{animal.lifespan || 'Unknown'}</span>
+                      </div>
+                      <div className="flex flex-col">
+                        <span className="text-xs text-muted-foreground">Weight</span>
+                        <span className="font-medium">{animal.weight || 'Unknown'}</span>
+                      </div>
+                      <div className="flex flex-col">
+                        <span className="text-xs text-muted-foreground">Region</span>
+                        <span className="font-medium">{animal.region || 'Unknown'}</span>
+                      </div>
+                    </div>
+
+                    {animal.funFact && (
+                      <div className="mt-4 p-3 bg-secondary/50 rounded-lg">
+                        <p className="text-sm text-muted-foreground flex items-start gap-2 m-0">
+                          <Info className="h-4 w-4 shrink-0 mt-0.5 text-primary" />
+                          <span><strong>Fun Fact:</strong> {animal.funFact}</span>
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+
+        {filteredAnimals.length === 0 && (
+          <div className="flex flex-col items-center justify-center py-20 text-center">
+            <div className="h-16 w-16 rounded-full bg-muted flex items-center justify-center mb-4">
+              <Search className="h-8 w-8 text-muted-foreground" />
+            </div>
+            <h3 className="text-lg font-semibold m-0">No animals found</h3>
+            <p className="text-muted-foreground mt-1">Try adjusting your search or filters</p>
+          </div>
+        )}
+      </section>
+
+    </div>
+  );
+};
+
+export default AnimalPage;
